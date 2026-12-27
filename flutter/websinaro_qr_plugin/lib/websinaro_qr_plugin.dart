@@ -1,5 +1,3 @@
-library websinaro_qr_plugin;
-
 export 'src/models/qr_config.dart';
 export 'src/models/qr_content_type.dart';
 export 'src/models/qr_error.dart';

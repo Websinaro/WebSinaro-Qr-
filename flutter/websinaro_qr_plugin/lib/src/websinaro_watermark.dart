@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Optional, lightweight watermark badge ("Powered by WebSinaro").
 ///
@@ -21,7 +21,7 @@ class WebSinaroWatermark extends StatelessWidget {
         opacity: opacity.clamp(0.0, 1.0),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.black54,
+            color: const Color(0x8A000000),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Padding(
@@ -29,7 +29,7 @@ class WebSinaroWatermark extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                color: Colors.white,
+                color: Color(0xFFFFFFFF),
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.3,
