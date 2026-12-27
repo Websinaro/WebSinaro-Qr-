@@ -1,0 +1,179 @@
+name: Release (Android SDK & Flutter Plugin)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version (e.g. 1.0.0)"
+        required: true
+        type: string
+      publish_flutter:
+        description: "Publish Flutter package to pub.dev (requires PUB_DEV_CREDENTIALS secret or trusted publisher)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Android & Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check version format (semver)
+        run: |
+          if ! echo "${{ steps.ver.outputs.version }}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Invalid semver version: ${{ steps.ver.outputs.version }}"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Android unit tests
+        working-directory: android
+        run: ./gradlew :qr-core:testDebugUnitTest :qr-sdk:testDebugUnitTest
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Analyze & test Flutter plugin
+        working-directory: flutter/websinaro_qr_plugin
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+
+  release-android:
+    name: Build & Package Android AARs
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release AARs and demo APK
+        working-directory: android
+        run: ./gradlew :qr-core:assembleRelease :qr-sdk:assembleRelease :qr-demo:assembleDebug
+
+      - name: Verify Maven Local publication & POM metadata
+        working-directory: android
+        run: ./gradlew :qr-core:publishReleasePublicationToMavenLocal :qr-sdk:publishReleasePublicationToMavenLocal
+
+      - name: Collect AARs and generate SHA-256 checksums
+        run: |
+          mkdir -p dist
+          cp android/qr-core/build/outputs/aar/qr-core-release.aar "dist/websinaro-qr-core-${{ needs.validate.outputs.version }}.aar"
+          cp android/qr-sdk/build/outputs/aar/qr-sdk-release.aar "dist/websinaro-qr-sdk-${{ needs.validate.outputs.version }}.aar"
+          cd dist && sha256sum *.aar > SHA256SUMS.txt
+
+      - name: Upload Android release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: websinaro-qr-android-${{ needs.validate.outputs.version }}
+          path: dist/*
+
+      - name: Publish to GitHub Packages (optional, requires GITHUB_TOKEN package permissions)
+        if: startsWith(github.ref, 'refs/tags/v') && env.ENABLE_GH_PACKAGES == 'true'
+        env:
+          ENABLE_GH_PACKAGES: ${{ vars.ENABLE_GH_PACKAGES || 'false' }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: android
+        run: |
+          echo "Configure GitHub Packages publishing repository URL in android/qr-core and android/qr-sdk before enabling ENABLE_GH_PACKAGES."
+          ./gradlew :qr-core:publish :qr-sdk:publish
+
+  release-flutter:
+    name: Validate & Optionally Publish Flutter Plugin
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: pub-dev-release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build Flutter example APK (monorepo source mode)
+        working-directory: flutter/websinaro_qr_plugin/example
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - name: Dry-run Flutter package publish
+        working-directory: flutter/websinaro_qr_plugin
+        run: |
+          flutter pub get
+          flutter pub publish --dry-run
+
+      - name: Publish to pub.dev (gated by manual flag + credentials)
+        if: inputs.publish_flutter == true && env.PUB_DEV_CREDENTIALS != ''
+        env:
+          PUB_DEV_CREDENTIALS: ${{ secrets.PUB_DEV_CREDENTIALS }}
+        working-directory: flutter/websinaro_qr_plugin
+        run: |
+          mkdir -p "$HOME/.config/dart"
+          printf '%s' "$PUB_DEV_CREDENTIALS" > "$HOME/.config/dart/pub-credentials.json"
+          flutter pub publish --force
+
+  github-release:
+    name: Create GitHub Release
+    needs: [validate, release-android, release-flutter]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: websinaro-qr-android-${{ needs.validate.outputs.version }}
+          path: dist
+
+      - name: Publish GitHub Release with Android AARs
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(needs.validate.outputs.version, '-') }}
+          files: dist/*

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  android:
+    name: Android SDK Build & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run unit tests
+        run: ./gradlew :qr-core:testDebugUnitTest :qr-sdk:testDebugUnitTest
+      - name: Build release AARs and demo APK
+        run: ./gradlew :qr-core:assembleRelease :qr-sdk:assembleRelease :qr-demo:assembleDebug
+
+  flutter:
+    name: Flutter Plugin Analyze, Test & Example Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter/websinaro_qr_plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze
+      - name: Run unit tests
+        run: flutter test
+      - name: Build example APK
+        working-directory: flutter/websinaro_qr_plugin/example
+        run: flutter build apk --debug
