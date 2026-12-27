@@ -20,6 +20,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
       - name: Run unit tests
         run: ./gradlew :qr-core:testDebugUnitTest :qr-sdk:testDebugUnitTest
       - name: Build release AARs and demo APK
