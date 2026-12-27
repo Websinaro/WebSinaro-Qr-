@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WebSinaro QR Demo</string>
+    <string name="status_idle">State: idle</string>
+    <string name="status_format">State: %1$s</string>
+    <string name="status_permission_denied">Camera permission denied</string>
+    <string name="watermark_websinaro">Powered by WebSinaro</string>
+    <string name="result_placeholder_type">READY</string>
+    <string name="result_placeholder_content">Tap Start to scan a QR code or choose a gallery image.</string>
+    <string name="result_type_format">%1$s · %2$s</string>
+    <string name="btn_start">Start</string>
+    <string name="btn_stop">Stop</string>
+    <string name="btn_torch_on">Torch On</string>
+    <string name="btn_torch_off">Torch Off</string>
+    <string name="btn_switch">Switch</string>
+    <string name="btn_gallery">Gallery</string>
+    <string name="btn_copy">Copy Result</string>
+    <string name="msg_copied">Result copied to clipboard</string>
+    <string name="msg_no_qr_found">No QR code found in image</string>
+    <string name="msg_scan_error">Failed to scan image</string>
+</resources>

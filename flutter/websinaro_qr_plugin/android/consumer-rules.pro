@@ -1,0 +1,3 @@
+-keep public class com.websinaro.qr.flutter.** { *; }
+-keep public class com.websinaro.qr.sdk.** { *; }
+-keep public class com.websinaro.qr.core.model.** { *; }

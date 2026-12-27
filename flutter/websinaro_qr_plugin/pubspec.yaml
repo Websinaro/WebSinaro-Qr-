@@ -1,0 +1,26 @@
+name: websinaro_qr_plugin
+description: Headless, privacy-first QR code and barcode scanning plugin powered by CameraX and on-device ML Kit.
+version: 1.0.0
+homepage: https://github.com/WebSinaro/WebSinaro-QR-Plugin
+repository: https://github.com/WebSinaro/WebSinaro-QR-Plugin
+issue_tracker: https://github.com/WebSinaro/WebSinaro-QR-Plugin/issues
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.websinaro.qr.flutter
+        pluginClass: WebSinaroQrPlugin

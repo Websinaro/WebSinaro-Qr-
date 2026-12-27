@@ -1,0 +1,26 @@
+# Gradle / Android
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.jks
+*.keystore
+signing.properties
+
+# Flutter / Dart
+.dart_tool/
+.packages
+pubspec.lock
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/ios/Flutter/ephemeral/
+**/android/local.properties
+
+# OS
+.DS_Store
+Thumbs.db
