@@ -141,17 +141,18 @@ jobs:
         with:
           channel: stable
 
+      - name: Dry-run Flutter package publish
+        working-directory: flutter/websinaro_qr_plugin
+        run: |
+          flutter pub get
+          git checkout -- analysis_options.yaml example/analysis_options.yaml example/android/gradle.properties || true
+          flutter pub publish --dry-run
+
       - name: Build Flutter example APK (monorepo source mode)
         working-directory: flutter/websinaro_qr_plugin/example
         run: |
           flutter pub get
           flutter build apk --debug
-
-      - name: Dry-run Flutter package publish
-        working-directory: flutter/websinaro_qr_plugin
-        run: |
-          flutter pub get
-          flutter pub publish --dry-run
 
       - name: Publish to pub.dev (gated by manual flag + credentials)
         if: inputs.publish_flutter == true && env.PUB_DEV_CREDENTIALS != ''
