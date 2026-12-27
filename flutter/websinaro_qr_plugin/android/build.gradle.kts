@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 group = "com.websinaro.qr.flutter"
 version = "1.0.0"
 
@@ -25,10 +27,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     if (useMonorepoSources) {
         sourceSets {
             // Optional opt-in for monorepo development/CI without publishing to Maven Local first.
@@ -41,6 +39,12 @@ android {
                 )
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
